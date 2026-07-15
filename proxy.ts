@@ -5,6 +5,8 @@ export async function proxy(request: NextRequest) {
   const response = NextResponse.next({ request });
 
   await updateSession({
+    baseUrl: process.env.NEXT_PUBLIC_INSFORGE_URL!,
+    anonKey: process.env.NEXT_PUBLIC_INSFORGE_ANON_KEY!,
     requestCookies: {
       get: (name) => request.cookies.get(name),
       set: (name: any, value?: any, options?: any) => {
