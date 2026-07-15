@@ -1,12 +1,27 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { createAuthActions } from "@insforge/sdk/ssr";
+import { createAuthActions, createServerClient } from "@insforge/sdk/ssr";
 import { redirect } from "next/navigation";
+
+const insforgeConfig = {
+  baseUrl: process.env.NEXT_PUBLIC_INSFORGE_URL!,
+  anonKey: process.env.NEXT_PUBLIC_INSFORGE_ANON_KEY!,
+};
+
+export async function getUserAction() {
+  const cookieStore = await cookies();
+  const insforge = createServerClient({
+    ...insforgeConfig,
+    cookies: cookieStore,
+  });
+  const { data } = await insforge.auth.getCurrentUser();
+  return data?.user ?? null;
+}
 
 export async function signInWithPasswordAction(email: string, password: string) {
   const cookieStore = await cookies();
-  const auth = createAuthActions({ cookies: cookieStore });
+  const auth = createAuthActions({ ...insforgeConfig, cookies: cookieStore });
 
   const { data, error } = await auth.signInWithPassword({ email, password });
 
@@ -19,7 +34,7 @@ export async function signInWithPasswordAction(email: string, password: string) 
 
 export async function signUpAction(email: string, password: string) {
   const cookieStore = await cookies();
-  const auth = createAuthActions({ cookies: cookieStore });
+  const auth = createAuthActions({ ...insforgeConfig, cookies: cookieStore });
 
   const { data, error } = await auth.signUp({ email, password });
 
@@ -32,7 +47,7 @@ export async function signUpAction(email: string, password: string) {
 
 export async function signInWithOAuthAction(provider: string, origin: string) {
   const cookieStore = await cookies();
-  const auth = createAuthActions({ cookies: cookieStore });
+  const auth = createAuthActions({ ...insforgeConfig, cookies: cookieStore });
   
   const { data, error } = await auth.signInWithOAuth(provider as any, {
     redirectTo: `${origin}/api/auth/callback`,
@@ -54,4 +69,12 @@ export async function signInWithOAuthAction(provider: string, origin: string) {
   }
 
   redirect(data.url);
+}
+
+export async function signOutAction() {
+  const cookieStore = await cookies();
+  const auth = createAuthActions({ ...insforgeConfig, cookies: cookieStore });
+  await auth.signOut();
+  
+  redirect("/sign-in");
 }
