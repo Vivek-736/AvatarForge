@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { ThemeToggle } from "@/components/theme-toggle";
 import Link from "next/link";
 import { createServerClient } from "@insforge/sdk/ssr";
@@ -8,13 +7,20 @@ import {
   UserCircle,
   Video,
   ArrowRight,
-  Play,
-  CheckCircle2,
-  Star,
-  Upload,
-  Share2,
-  ChevronRight,
+  TrendingUp,
+  Zap,
+  Globe2,
+  Users2,
+  Sparkles,
+  Bot
 } from "lucide-react";
+import { 
+  FloatingNavbar, 
+  HeroWorkspace, 
+  CursorGlow, 
+  WhyAvatarForge, 
+  TestimonialsSlider 
+} from "@/components/landing-client";
 
 async function getUser() {
   try {
@@ -31,94 +37,80 @@ const features = [
   {
     icon: UserCircle,
     title: "AI Avatar Creation",
-    description:
-      "Design realistic avatars with custom styles, clothing, expressions and more. Fully personalized to your brand.",
-    gradient: "from-blue-500/10 to-indigo-500/10",
+    description: "Design photorealistic digital avatars with custom presets, expressions, and studio-grade styles in seconds.",
+    gradient: "from-blue-500/10 via-indigo-500/5 to-transparent",
+    borderGlow: "group-hover:border-blue-500/30",
     iconColor: "text-blue-500",
     iconBg: "bg-blue-500/10",
   },
   {
     icon: Mic,
     title: "AI Voice Cloning",
-    description:
-      "Clone any voice with amazing accuracy and generate natural, human-like speech for your avatars.",
-    gradient: "from-violet-500/10 to-purple-500/10",
+    description: "Clone voices with pitch-perfect accuracy and generate lifelike narration in over 40 languages instantly.",
+    gradient: "from-violet-500/10 via-purple-500/5 to-transparent",
+    borderGlow: "group-hover:border-violet-500/30",
     iconColor: "text-violet-500",
     iconBg: "bg-violet-500/10",
   },
   {
     icon: Video,
-    title: "Video Generation",
-    description:
-      "Create studio-quality videos with your avatars and voices in minutes. Export in 1080p.",
-    gradient: "from-cyan-500/10 to-blue-500/10",
+    title: "Studio Video Generation",
+    description: "Render high-definition presentation videos matching generated audio tracks seamlessly in real-time.",
+    gradient: "from-cyan-500/10 via-blue-500/5 to-transparent",
+    borderGlow: "group-hover:border-cyan-500/30",
     iconColor: "text-cyan-500",
     iconBg: "bg-cyan-500/10",
   },
+  {
+    icon: Bot,
+    title: "Real-time AI Agent",
+    description: "Deploy interactive digital avatars connected to intelligence engines to speak directly with your clients.",
+    gradient: "from-emerald-500/10 via-teal-500/5 to-transparent",
+    borderGlow: "group-hover:border-emerald-500/30",
+    iconColor: "text-emerald-500",
+    iconBg: "bg-emerald-500/10",
+  }
 ];
 
 const stats = [
-  { value: "1M+", label: "Videos Generated" },
-  { value: "250K+", label: "Creators" },
-  { value: "99.9%", label: "Uptime" },
-  { value: "150+", label: "Countries" },
+  { value: "1.2M+", label: "Videos Generated", icon: TrendingUp },
+  { value: "250K+", label: "Active Creators", icon: Users2 },
+  { value: "99.98%", label: "System Uptime", icon: Zap },
+  { value: "150+", label: "Countries Supported", icon: Globe2 },
 ];
 
 const workflow = [
-  {
-    icon: Upload,
-    title: "Upload or Create",
-    description: "Add your image or choose a preset",
-  },
-  {
-    icon: UserCircle,
-    title: "Generate Avatar",
-    description: "Our AI creates your realistic avatar",
-  },
-  {
-    icon: Mic,
-    title: "Clone or Add Voice",
-    description: "Clone voice or choose from our library",
-  },
-  {
-    icon: Video,
-    title: "Generate Video",
-    description: "AI brings your avatar to life",
-  },
-  {
-    icon: Share2,
-    title: "Export & Share",
-    description: "Download or share your video anywhere",
-  },
+  { title: "Idea", desc: "Formulate script or voice concept" },
+  { title: "Avatar", desc: "Select or generate AI persona" },
+  { title: "Voice", desc: "Clone voice or select preset" },
+  { title: "Animation", desc: "Match audio with facial rigs" },
+  { title: "Video", desc: "Render final cinematic output" },
+  { title: "Share", desc: "Distribute across global channels" }
 ];
 
 const testimonials = [
   {
-    quote:
-      "AgentForge saved us 20+ hours every week. The avatars look incredibly real!",
+    quote: "AvatarForge saved our content studio 20+ hours every week. The realism of the generated avatars is indistinguishable from live-action video.",
     name: "Alex Chen",
-    role: "Content Creator",
+    role: "Content Director, NextGen Media",
     rating: 5,
   },
   {
-    quote:
-      "The voice cloning is unreal. It's like having a full studio in your browser.",
+    quote: "The voice cloning capability is absolute sorcery. Pitch, intonation, and breath sounds are perfectly replicated in minutes.",
     name: "Sarah Johnson",
-    role: "Agency Owner",
+    role: "Creative Lead, Resonance Agency",
     rating: 5,
   },
   {
-    quote:
-      "Super easy to use and the output quality is better than anything I've tried before.",
+    quote: "Creating localized training videos in 12 languages used to take us a month. With AvatarForge, we do it in a single afternoon.",
     name: "Michael Park",
-    role: "YouTuber",
+    role: "VP of Learning, EduScale Inc",
     rating: 5,
   },
   {
-    quote:
-      "Finally, an all-in-one platform that actually delivers on its promises.",
+    quote: "An absolute game-changer for independent creators. High production value is now accessible directly in the browser.",
     name: "Emma Davis",
-    role: "Marketing Lead",
+    role: "Tech YouTuber & Creator",
     rating: 5,
   },
 ];
@@ -126,126 +118,81 @@ const testimonials = [
 const trustedBrands = ["OpenAI", "YouTube", "TikTok", "IndieHackers"];
 
 const showcaseAvatars = [
-  { bg: "from-orange-900 to-red-900", label: "Cinematic" },
-  { bg: "from-blue-900 to-indigo-900", label: "Futuristic" },
-  { bg: "from-purple-900 to-pink-900", label: "Creative" },
-  { bg: "from-teal-900 to-cyan-900", label: "Professional" },
-  { bg: "from-amber-900 to-orange-900", label: "Natural" },
-  { bg: "from-rose-900 to-pink-900", label: "Artistic" },
+  { img: "/avatars/emma.png", name: "Emma", label: "Emma (Casual)", style: "Casual Presentation" },
+  { img: "/avatars/adam.png", name: "Adam", label: "Adam (Professional)", style: "Corporate Pitch" },
+  { img: "/avatars/jack.png", name: "Jack", label: "Jack (Podcast)", style: "Podcast Host Studio" },
+  { img: "/avatars/jen.png", name: "Jen", label: "Jen (Stylized)", style: "Stylized Illustration" },
 ];
 
 export default async function Home() {
   const user = await getUser();
 
   return (
-    <div className="flex flex-col min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <header className="fixed top-0 w-full z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto flex items-center justify-between px-6 h-16">
-          <div className="flex items-center gap-2.5">
-            <Image
-              src="/favicon.png"
-              alt="AgentForge"
-              width={30}
-              height={30}
-              className="rounded-lg"
-            />
-            <span className="font-bold text-lg tracking-tight">AgentForge</span>
-          </div>
+    <div className="flex flex-col min-h-screen bg-white dark:bg-[#09090B] text-foreground transition-colors duration-500 overflow-x-hidden relative font-sans">
+      
+      {/* Subtle Grid and Radial Mesh Background */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-blue-500/4 via-transparent to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-size-[32px_32px] pointer-events-none" />
+      
+      {/* Ambient glowing orb in dark mode */}
+      <div className="absolute top-[20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-blue-500/3 blur-[150px] pointer-events-none" />
+      <div className="absolute bottom-[10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-indigo-500/3 blur-[150px] pointer-events-none" />
 
-          <nav className="hidden md:flex items-center gap-7">
-            {["Features", "Showcase"].map((item) => (
-              <a
-                key={item}
-                href={`#${item.toLowerCase()}`}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {item}
-              </a>
-            ))}
-          </nav>
+      {/* Floating Cursor Glow follower */}
+      <CursorGlow />
 
-          <div className="flex items-center gap-3">
-            <ThemeToggle />
-            {user ? (
-              <Link
-                href="/dashboard"
-                className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-              >
-                Dashboard <ChevronRight className="w-3.5 h-3.5" />
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/sign-in"
-                  className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  href="/sign-up"
-                  className="flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background hover:bg-foreground/90 transition-colors"
-                >
-                  Start Creating <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
+      <header className="fixed top-0 left-0 right-0 z-50 w-full border-b border-border/40 bg-white/70 dark:bg-[#09090B]/60 backdrop-blur-xl transition-all duration-300">
+        {/* We have our client FloatingNavbar rendering the actual header, so we can keep this empty or keep it as placeholder or match it */}
+        <FloatingNavbar user={user} themeToggle={<ThemeToggle />} />
       </header>
 
-      <main className="flex-1 pt-10">
-        {/* Hero Section */}
-        <section className="relative min-h-[90vh] flex items-center overflow-hidden">
-          {/* Subtle background glow */}
-          <div className="absolute top-1/3 left-1/4 w-[500px] h-[500px] bg-blue-500/5 dark:bg-blue-500/8 rounded-full blur-[120px] pointer-events-none" />
-          <div className="absolute top-1/2 right-1/4 w-[400px] h-[400px] bg-indigo-500/5 dark:bg-indigo-500/8 rounded-full blur-[100px] pointer-events-none" />
-
-          <div className="max-w-7xl mx-auto px-6 w-full grid lg:grid-cols-2 gap-16 items-center py-20">
-            {/* Left: Text */}
-            <div className="space-y-8">
-              <div className="inline-flex items-center gap-2 rounded-full bg-blue-500/10 dark:bg-blue-500/15 px-3 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-                AI-Powered Digital Humans
+      <main className="flex-1 pt-20">
+        
+        {/* 1. Cinematic Hero Section */}
+        <section className="relative min-h-[78vh] flex items-center px-6 py-6 md:py-12 max-w-7xl mx-auto w-full">
+          <div className="grid lg:grid-cols-12 gap-8 items-center w-full">
+            
+            {/* Left Column: Heading and Description */}
+            <div className="lg:col-span-7 space-y-5 text-left">
+              <div className="inline-flex items-center gap-2 rounded-full bg-blue-500/10 dark:bg-blue-500/15 px-3 py-1 text-xs font-semibold text-blue-600 dark:text-blue-400 border border-blue-500/20 shadow-sm animate-pulse-subtle">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                Next-Gen Digital Humans
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]">
-                Create AI Humans
-                <br />
-                <span className="text-transparent bg-clip-text bg-linear-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400">
-                  That Feel Real
-                </span>
-              </h1>
+              <div className="space-y-3.5">
+                <h1 className="text-4xl sm:text-5xl lg:text-[52px] font-bold tracking-tight leading-[1.1] text-neutral-900 dark:text-white">
+                  Create Digital Humans
+                  <br />
+                  <span className="text-transparent bg-clip-text bg-linear-to-r from-blue-600 via-indigo-500 to-blue-500 dark:from-blue-400 dark:via-indigo-300 dark:to-cyan-400">
+                    That Feel Alive.
+                  </span>
+                </h1>
 
-              <p className="text-lg text-muted-foreground max-w-md leading-relaxed">
-                Create lifelike avatars, clone voices, and generate cinematic
-                videos from one beautifully simple platform.
-              </p>
+                <p className="text-sm sm:text-base text-muted-foreground max-w-xl leading-relaxed">
+                  Generate studio-quality videos with realistic AI avatars, cloned natural voices, and automated timeline syncing from a single premium workspace.
+                </p>
+              </div>
 
-              <div className="flex flex-wrap gap-4">
+              {/* CTAs */}
+              <div className="flex flex-wrap gap-3.5 pt-1">
                 <Link
                   href={user ? "/dashboard" : "/sign-up"}
-                  className="flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background hover:bg-foreground/90 transition-all hover:scale-[1.02] shadow-lg"
+                  className="flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-500 transition-all duration-200 hover:shadow-[0_0_20px_rgba(59,130,246,0.3)] hover:-translate-y-px"
                 >
-                  Start Creating <ArrowRight className="w-4 h-4" />
+                  Start Generating Free <ArrowRight className="w-4 h-4" />
                 </Link>
-                <button className="flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium hover:bg-muted transition-colors">
-                  <div className="w-5 h-5 rounded-full bg-foreground flex items-center justify-center">
-                    <Play className="w-2.5 h-2.5 text-background fill-background ml-0.5" />
-                  </div>
-                  Watch Demo
-                </button>
               </div>
 
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Trusted by creators from
+              {/* Brands & Tiny stats */}
+              <div className="pt-4 border-t border-border/60 max-w-lg space-y-2">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                  Integrated with top-tier systems
                 </p>
-                <div className="flex items-center gap-6">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
                   {trustedBrands.map((brand) => (
                     <span
                       key={brand}
-                      className="text-sm font-semibold text-muted-foreground/70 hover:text-muted-foreground transition-colors"
+                      className="text-xs font-bold text-neutral-400 hover:text-foreground transition-colors cursor-default"
                     >
                       {brand}
                     </span>
@@ -254,144 +201,124 @@ export default async function Home() {
               </div>
             </div>
 
-            {/* Right: Product UI mockup */}
-            <div className="relative hidden lg:block">
-              <div className="relative w-full max-w-md ml-auto">
-                {/* Main avatar card */}
-                <div className="relative rounded-2xl overflow-hidden border border-border shadow-2xl bg-card">
-                  <div className="aspect-4/5 bg-linear-to-br from-gray-800 to-gray-900 flex items-center justify-center relative">
-                    <div className="absolute inset-0 bg-linear-to-br from-slate-700 via-slate-800 to-slate-900" />
-                    <div className="relative w-32 h-32 rounded-full bg-linear-to-br from-amber-300 to-orange-400 opacity-80 blur-sm" />
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <UserCircle className="w-28 h-28 text-white/20" />
-                    </div>
-                    <div className="absolute bottom-4 left-4 right-4">
-                      <div className="rounded-xl bg-black/60 backdrop-blur-sm p-3 border border-white/10">
-                        <div className="text-xs text-white/60 mb-1">AI Avatar</div>
-                        <div className="flex gap-1">
-                          {[...Array(5)].map((_, i) => (
-                            <div key={i} className="flex-1 h-1 rounded-full bg-blue-400/60" />
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Voice clone floating card */}
-                <div className="absolute -right-8 top-8 w-52 rounded-xl bg-card border border-border shadow-xl p-3">
-                  <div className="text-xs font-medium text-muted-foreground mb-2">Voice Clone</div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full bg-linear-to-br from-violet-400 to-purple-600 shrink-0" />
-                    <div className="flex-1 space-y-1">
-                      {[...Array(3)].map((_, i) => (
-                        <div
-                          key={i}
-                          className="h-1.5 rounded-full bg-violet-400/40"
-                          style={{ width: `${60 + i * 15}%` }}
-                        />
-                      ))}
-                    </div>
-                    <div className="w-6 h-6 rounded-full bg-foreground flex items-center justify-center shrink-0">
-                      <Play className="w-2.5 h-2.5 text-background fill-background ml-0.5" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Video generation floating card */}
-                <div className="absolute -left-8 bottom-16 w-44 rounded-xl bg-card border border-border shadow-xl p-3">
-                  <div className="text-xs font-medium text-muted-foreground mb-2">Video Generation</div>
-                  <div className="aspect-video rounded-lg bg-linear-to-br from-cyan-900 to-blue-900 flex items-center justify-center">
-                    <Play className="w-5 h-5 text-white/80 fill-white/80" />
-                  </div>
-                  <div className="mt-2 flex items-center gap-1">
-                    {[...Array(8)].map((_, i) => (
-                      <div
-                        key={i}
-                        className="flex-1 rounded-full bg-cyan-400/50"
-                        style={{ height: `${6 + Math.sin(i) * 4}px` }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
+            {/* Right Column: Layered Workspace */}
+            <div className="lg:col-span-5 relative">
+              <HeroWorkspace />
             </div>
+
           </div>
         </section>
 
-        {/* Stats */}
-        <section className="border-y border-border/60 bg-muted/30">
+        {/* 2. Premium Statistics Strip */}
+        <section className="border-y border-border/50 bg-neutral-50/50 dark:bg-[#111318]/20 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-6 py-10 grid grid-cols-2 md:grid-cols-4 gap-8">
-            {stats.map((s) => (
-              <div key={s.label} className="text-center space-y-1">
-                <div className="text-3xl font-extrabold tracking-tight">{s.value}</div>
-                <div className="text-sm text-muted-foreground">{s.label}</div>
-              </div>
-            ))}
+            {stats.map((s) => {
+              const Icon = s.icon;
+              return (
+                <div key={s.label} className="flex flex-col items-center md:items-start text-center md:text-left gap-2 group cursor-default">
+                  <div className="h-8 w-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500 group-hover:scale-105 transition-transform">
+                    <Icon className="h-4.5 w-4.5" />
+                  </div>
+                  <div>
+                    <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">{s.value}</div>
+                    <div className="text-xs text-muted-foreground font-medium mt-0.5">{s.label}</div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
 
-        {/* Features */}
-        <section id="features" className="py-24">
-          <div className="max-w-7xl mx-auto px-6">
-            <div className="grid md:grid-cols-3 gap-6">
-              {features.map((f) => (
+        {/* 3. Redesigned Bento Grid Features */}
+        <section id="features" className="py-24 max-w-7xl mx-auto px-6">
+          <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-500 uppercase tracking-wider">Features Grid</span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+              Empowered by Intelligent Architecture.
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Everything you need to craft high-fidelity synthetic video content in one unified space.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {features.map((f, i) => {
+              const Icon = f.icon;
+              return (
                 <div
                   key={f.title}
-                  className={`relative rounded-2xl border border-border bg-linear-to-br ${f.gradient} p-6 hover:border-border/80 transition-colors group`}
+                  className={`group relative rounded-2xl border border-white/10 dark:border-white/5 bg-linear-to-br ${f.gradient} p-6 shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between min-h-[260px] hover:-translate-y-1 ${f.borderGlow}`}
                 >
-                  <div className={`inline-flex p-2.5 rounded-xl ${f.iconBg} mb-4`}>
-                    <f.icon className={`w-5 h-5 ${f.iconColor}`} />
+                  <div>
+                    <div className={`inline-flex p-3 rounded-xl ${f.iconBg} mb-5 group-hover:scale-110 transition-transform duration-300`}>
+                      <Icon className={`w-5 h-5 ${f.iconColor}`} />
+                    </div>
+                    <h3 className="font-bold text-lg text-foreground mb-2">{f.title}</h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {f.description}
+                    </p>
                   </div>
-                  <h3 className="font-semibold text-lg mb-2">{f.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                    {f.description}
-                  </p>
-                  <button className="flex items-center gap-1 text-sm font-medium text-primary hover:gap-2 transition-all">
-                    Learn More <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="pt-4 border-t border-border/20 mt-4 flex items-center justify-between text-xs font-semibold text-blue-500 dark:text-blue-400 group/btn">
+                    <span>Explore System</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform" />
+                  </div>
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </section>
 
-        {/* Showcase */}
-        <section id="showcase" className="py-24 bg-muted/20">
+        {/* 4. Showcase Gallery */}
+        <section id="showcase" className="py-24 bg-neutral-50/50 dark:bg-[#111318]/20 border-y border-border/50">
           <div className="max-w-7xl mx-auto px-6">
-            <div className="flex items-end justify-between mb-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
               <div>
-                <h2 className="text-3xl font-bold tracking-tight mb-2">
-                  Bring Ideas to Life
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-500 uppercase tracking-wider">Showcase Library</span>
+                <h2 className="text-3xl font-extrabold tracking-tight text-foreground mt-3">
+                  Realistic Avatar Library
                 </h2>
-                <p className="text-muted-foreground">
-                  See how creators use AgentForge to build, entertain and
-                  inspire.
+                <p className="text-sm text-muted-foreground mt-1">
+                  Realistic personas pre-configured for instant studio video generation.
                 </p>
               </div>
-              <button className="hidden md:flex items-center gap-1 text-sm font-medium text-primary hover:gap-2 transition-all">
-                View All Showcase <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              <Link 
+                href={user ? "/dashboard" : "/sign-up"}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-500 dark:text-blue-400 hover:gap-2 transition-all"
+              >
+                Create Custom Avatar <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
               {showcaseAvatars.map((avatar, i) => (
                 <div
                   key={i}
-                  className={`relative aspect-3/4 rounded-xl bg-linear-to-b ${avatar.bg} overflow-hidden group cursor-pointer`}
+                  className="group relative aspect-3/4 rounded-2xl overflow-hidden border border-white/10 bg-card shadow-sm hover:shadow-lg transition-all cursor-pointer"
                 >
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
-                    <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                      <Play className="w-4 h-4 text-white fill-white ml-0.5" />
-                    </div>
+                  <img 
+                    src={avatar.img} 
+                    alt={avatar.name} 
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                  />
+                  
+                  {/* Glass Gradient Overlay */}
+                  <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-80 transition-opacity" />
+                  
+                  {/* Floating Action Button */}
+                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Link
+                      href={user ? "/dashboard" : "/sign-in"}
+                      className="px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-bold transition-all border border-white/20 shadow-lg flex items-center gap-1.5"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-blue-200" />
+                      Generate Video
+                    </Link>
                   </div>
-                  <div className="absolute bottom-2 left-2">
-                    <span className="text-xs font-medium text-white/70 bg-black/30 backdrop-blur-sm rounded px-1.5 py-0.5">
-                      {avatar.label}
-                    </span>
-                  </div>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <UserCircle className="w-16 h-16 text-white/10" />
+
+                  <div className="absolute bottom-4 left-4 right-4 text-white">
+                    <span className="text-[10px] uppercase font-bold text-blue-300 tracking-wider">Preset</span>
+                    <h4 className="text-sm font-bold truncate mt-0.5">{avatar.name}</h4>
+                    <p className="text-[11px] text-white/70 mt-0.5">{avatar.style}</p>
                   </div>
                 </div>
               ))}
@@ -399,140 +326,89 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* Workflow */}
-        <section className="py-24">
-          <div className="max-w-7xl mx-auto px-6 text-center">
-            <h2 className="text-3xl font-bold tracking-tight mb-2">
-              Simple Workflow. Magical Results.
+        {/* 5. Workflow Step Timeline */}
+        <section id="workflow" className="py-24 max-w-7xl mx-auto px-6">
+          <div className="text-center max-w-xl mx-auto mb-16 space-y-2">
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-500 uppercase tracking-wider">Workflow</span>
+            <h2 className="text-3xl font-bold tracking-tight text-foreground">
+              Ultra-Simplified Pipeline.
             </h2>
-            <p className="text-muted-foreground mb-16">
-              From idea to published video in minutes.
+            <p className="text-sm text-muted-foreground">
+              Follow our automated pipeline structure from conceptual script to final high-definition render.
             </p>
+          </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
-              {workflow.map((step, i) => (
-                <div key={i} className="flex flex-col items-center gap-3">
-                  <div className="w-14 h-14 rounded-full border-2 border-border bg-card flex items-center justify-center shadow-sm">
-                    <step.icon className="w-5 h-5 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <div className="font-semibold text-sm">{step.title}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      {step.description}
-                    </div>
-                  </div>
-                  {i < workflow.length - 1 && (
-                    <div className="hidden md:block absolute" />
-                  )}
+          <div className="relative flex flex-col md:flex-row items-center justify-between gap-6 md:gap-4">
+            {/* Connection Line */}
+            <div className="hidden md:block absolute top-[28px] left-8 right-8 h-0.5 bg-linear-to-r from-blue-500/10 via-blue-500/30 to-blue-500/10 -z-10" />
+
+            {workflow.map((w, i) => (
+              <div key={i} className="flex flex-col items-center text-center max-w-[160px] group">
+                <div className="h-14 w-14 rounded-2xl border border-white/10 dark:border-white/5 bg-white dark:bg-[#111318] shadow-xs flex items-center justify-center font-bold text-sm text-blue-500 dark:text-blue-400 group-hover:scale-105 group-hover:border-blue-500/30 transition-all duration-300">
+                  0{i + 1}
                 </div>
-              ))}
-            </div>
+                <h4 className="font-bold text-sm text-foreground mt-3">{w.title}</h4>
+                <p className="text-[11px] text-muted-foreground leading-tight mt-1">{w.desc}</p>
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* Testimonials */}
-        <section className="py-24 bg-muted/20">
+
+
+        {/* 7. Comparison Table (AvatarForge vs Traditional) */}
+        <section className="py-24 max-w-7xl mx-auto px-6">
+          <div className="text-center max-w-xl mx-auto mb-16 space-y-2">
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-500 uppercase tracking-wider">Comparison</span>
+            <h2 className="text-3xl font-bold tracking-tight text-foreground">
+              Why AvatarForge?
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              A quick comparison showing time and financial metrics against standard video production.
+            </p>
+          </div>
+          <WhyAvatarForge />
+        </section>
+
+        {/* 8. Testimonials Slider */}
+        <section className="py-24 bg-neutral-50/50 dark:bg-[#111318]/20 border-y border-border/50">
           <div className="max-w-7xl mx-auto px-6">
-            <h2 className="text-3xl font-bold tracking-tight mb-12">
-              Loved by Creators Worldwide
-            </h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {testimonials.map((t, i) => (
-                <div
-                  key={i}
-                  className="rounded-2xl border border-border bg-card p-5 space-y-4"
-                >
-                  <div className="flex gap-0.5">
-                    {[...Array(t.rating)].map((_, j) => (
-                      <Star
-                        key={j}
-                        className="w-4 h-4 text-amber-400 fill-amber-400"
-                      />
-                    ))}
-                  </div>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    "{t.quote}"
-                  </p>
-                  <div className="flex items-center gap-3 pt-1">
-                    <div className="w-8 h-8 rounded-full bg-linear-to-br from-blue-400 to-indigo-500 shrink-0" />
-                    <div>
-                      <div className="text-sm font-semibold">{t.name}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {t.role}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div className="text-center max-w-xl mx-auto mb-16 space-y-2">
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-500 uppercase tracking-wider">Testimonials</span>
+              <h2 className="text-3xl font-bold tracking-tight text-foreground">
+                Loved by Creators.
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Read feedback from active developers and content creators using our generation systems.
+              </p>
             </div>
+            <TestimonialsSlider testimonials={testimonials} />
           </div>
         </section>
 
-        {/* CTA Banner */}
-        <section className="py-24">
-          <div className="max-w-3xl mx-auto px-6 text-center space-y-6">
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-              Ready to create your
-              <br />
-              <span className="text-transparent bg-clip-text bg-linear-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400">
-                digital presence?
-              </span>
-            </h2>
-            <p className="text-muted-foreground">
-              Join 250,000+ creators already using AgentForge.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href={user ? "/dashboard" : "/sign-up"}
-                className="flex items-center gap-2 rounded-full bg-foreground px-8 py-3.5 text-sm font-semibold text-background hover:bg-foreground/90 transition-all hover:scale-[1.02] shadow-lg"
-              >
-                {user ? "Go to Dashboard" : "Get Started Free"}
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              {!user && (
-                <Link
-                  href="/sign-in"
-                  className="flex items-center gap-2 rounded-full border border-border px-8 py-3.5 text-sm font-medium hover:bg-muted transition-colors"
-                >
-                  Sign In
-                </Link>
-              )}
-            </div>
-            <div className="flex items-center justify-center gap-6 pt-2">
-              {["No credit card required", "Free plan available", "Cancel anytime"].map((item) => (
-                <div key={item} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-blue-500" />
-                  {item}
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+
+
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-border bg-muted/20">
-        <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-10">
+      {/* 10. Minimal Redesigned Footer */}
+      <footer className="border-t border-border bg-neutral-50/50 dark:bg-[#111318]/10 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-6 py-16 grid grid-cols-2 md:grid-cols-4 gap-12">
+          
           <div className="col-span-2 md:col-span-1 space-y-4">
             <div className="flex items-center gap-2">
-              <Image
-                src="/favicon.png"
-                alt="AgentForge"
-                width={26}
-                height={26}
-                className="rounded-md"
-              />
-              <span className="font-bold">AgentForge</span>
+              <div className="h-7 w-7 rounded-lg bg-blue-600 flex items-center justify-center overflow-hidden shrink-0 shadow-sm border border-white/10">
+                <img src="/icon.png" alt="AvatarForge" className="h-4.5 w-4.5 object-contain" />
+              </div>
+              <span className="font-bold text-sm">AvatarForge</span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              The all-in-one platform for creating AI avatars, cloning voices
-              and generating videos.
+              Unified BaaS platform enabling instant AI digital human design, voice clones, and video rendering.
             </p>
           </div>
 
           <div className="space-y-3">
-            <h4 className="text-sm font-semibold">Product</h4>
-            {["Features", "API", "Changelog", "Roadmap"].map((item) => (
+            <h4 className="text-xs uppercase font-bold text-foreground/80 tracking-wider">Product</h4>
+            {["Features", "Simulator", "Pricing", "Documentation"].map((item) => (
               <a
                 key={item}
                 href="#"
@@ -544,8 +420,8 @@ export default async function Home() {
           </div>
 
           <div className="space-y-3">
-            <h4 className="text-sm font-semibold">Company</h4>
-            {["About Us", "Blog", "Careers", "Contact"].map((item) => (
+            <h4 className="text-xs uppercase font-bold text-foreground/80 tracking-wider">Company</h4>
+            {["System Blog", "Status", "Developer Portal", "Contact Support"].map((item) => (
               <a
                 key={item}
                 href="#"
@@ -557,8 +433,8 @@ export default async function Home() {
           </div>
 
           <div className="space-y-3">
-            <h4 className="text-sm font-semibold">Legal</h4>
-            {["Privacy Policy", "Terms of Service", "Refund Policy"].map(
+            <h4 className="text-xs uppercase font-bold text-foreground/80 tracking-wider">Legal</h4>
+            {["Privacy Policy", "Terms of Use", "GDPR Compliance"].map(
               (item) => (
                 <a
                   key={item}
@@ -571,14 +447,14 @@ export default async function Home() {
             )}
           </div>
         </div>
-
-        <div className="border-t border-border">
-          <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-            <p className="text-xs text-muted-foreground">
-              © 2026 AgentForge. All rights reserved.
+        
+        <div className="border-t border-border/60 py-6">
+          <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p className="text-[11px] text-muted-foreground">
+              © 2026 AvatarForge. All rights reserved.
             </p>
-            <p className="text-xs text-muted-foreground">
-              Made with ❤️ for creators
+            <p className="text-[11px] text-muted-foreground">
+              Made with ❤️ & ☕ by Vivek
             </p>
           </div>
         </div>
