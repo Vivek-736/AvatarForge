@@ -76,7 +76,7 @@ function AppSidebar({ user, pathname, handleSignOut }: any) {
       collapsible="none" 
       className={`rounded-xl shadow-sm border border-border h-full overflow-hidden bg-card shrink-0 transition-all duration-300 hidden md:flex ${isCollapsed ? "w-18" : "w-64"}`}
     >
-      <SidebarHeader className={`h-16 flex items-center ${isCollapsed ? 'justify-center px-0' : 'px-4'} border-b border-border transition-all`}>
+      <SidebarHeader className={`h-16 flex items-center ${isCollapsed ? 'justify-center px-0' : 'px-4'} border-b border-border mt-2.5 transition-all`}>
         <Link href="/dashboard" className={`flex items-center gap-2 ${isCollapsed ? 'justify-center' : 'w-full'}`}>
           <div className="h-8 w-8 rounded-lg flex items-center justify-center overflow-hidden shrink-0">
             <img src="/favicon.png" alt="Logo" className="h-full w-full object-cover" />
