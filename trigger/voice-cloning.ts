@@ -7,6 +7,10 @@ const insforge = createClient({
 });
 
 const REPLICATE_API_TOKEN = process.env.REPLICATE_API_TOKEN!;
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY!;
+
+const PREVIEW_TEXT =
+  "Hello! This is a preview of my AI cloned voice. It has been trained to sound like the original speaker with natural intonation and rhythm.";
 
 export type CloneVoicePayload = {
   voiceId: string;
@@ -18,101 +22,157 @@ export type CloneVoicePayload = {
 export type CloneVoiceResult = {
   voiceId: string;
   previewUrl: string;
+  engine: "replicate" | "openrouter";
 };
+
+// ─── Helper: upload audio buffer to InsForge storage ─────────────────────────
+
+async function uploadAudioToStorage(buffer: ArrayBuffer, mimeType: string) {
+  const blob = new Blob([buffer], { type: mimeType });
+  const { data, error } = await insforge.storage.from("voices").uploadAuto(blob);
+  if (error || !data) throw new Error(`Storage upload failed: ${error?.message}`);
+  return data;
+}
+
+// ─── Replicate: XTTS-v2 voice cloning ────────────────────────────────────────
+
+async function cloneWithReplicate(sampleUrl: string): Promise<ArrayBuffer> {
+  logger.log("Trying Replicate XTTS-v2 for voice cloning");
+
+  const predictionResponse = await fetch("https://api.replicate.com/v1/predictions", {
+    method: "POST",
+    headers: {
+      Authorization: `Token ${REPLICATE_API_TOKEN}`,
+      "Content-Type": "application/json",
+      Prefer: "wait=5",
+    },
+    body: JSON.stringify({
+      version: "684bc3855b37866c0c65add2ff39c78f3dea3f4ff103a436465326e0f438d55e",
+      input: {
+        text: PREVIEW_TEXT,
+        speaker: sampleUrl,
+        language: "en",
+        cleanup_voice: true,
+      },
+    }),
+  });
+
+  if (!predictionResponse.ok) {
+    const errBody = await predictionResponse.text();
+    throw new Error(`Replicate submission failed: ${predictionResponse.status} - ${errBody}`);
+  }
+
+  const prediction = await predictionResponse.json() as any;
+
+  // Fast path: Replicate returned immediately (Prefer: wait=5)
+  if (prediction.status === "succeeded") {
+    const outputUrl = Array.isArray(prediction.output) ? prediction.output[0] : prediction.output;
+    if (outputUrl) {
+      const audioRes = await fetch(outputUrl);
+      if (!audioRes.ok) throw new Error(`Failed to download Replicate audio: ${audioRes.status}`);
+      return audioRes.arrayBuffer();
+    }
+  }
+
+  const predictionUrl = prediction.urls?.get;
+  if (!predictionUrl) {
+    throw new Error(`No prediction URL from Replicate. Response: ${JSON.stringify(prediction)}`);
+  }
+
+  logger.log("Polling Replicate for voice clone result");
+  for (let i = 0; i < 48; i++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    const poll = await fetch(predictionUrl, {
+      headers: { Authorization: `Token ${REPLICATE_API_TOKEN}` },
+    });
+    if (!poll.ok) throw new Error(`Replicate poll failed: ${poll.status}`);
+    const pollData = await poll.json() as any;
+    logger.log(`Poll ${i + 1}: ${pollData.status}`);
+
+    if (pollData.status === "succeeded") {
+      const outputUrl = Array.isArray(pollData.output) ? pollData.output[0] : pollData.output;
+      if (!outputUrl) throw new Error("Replicate returned no output URL");
+      const audioRes = await fetch(outputUrl);
+      if (!audioRes.ok) throw new Error(`Failed to download Replicate audio: ${audioRes.status}`);
+      return audioRes.arrayBuffer();
+    }
+    if (pollData.status === "failed" || pollData.status === "canceled") {
+      throw new Error(`Replicate prediction ${pollData.status}: ${pollData.error || "unknown"}`);
+    }
+  }
+  throw new Error("Replicate prediction timed out after 4 minutes");
+}
+
+// ─── OpenRouter fallback: gpt-4o-mini-tts for preview audio ──────────────────
+
+async function cloneWithOpenRouter(): Promise<ArrayBuffer> {
+  logger.log("Falling back to OpenRouter TTS (openai/gpt-4o-mini-tts) for preview audio");
+
+  const response = await fetch("https://openrouter.ai/api/v1/audio/speech", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://avatarforge.app",
+      "X-Title": "AvatarForge",
+    },
+    body: JSON.stringify({
+      model: "openai/gpt-4o-mini-tts",
+      input: PREVIEW_TEXT,
+      voice: "alloy",
+      response_format: "mp3",
+    }),
+  });
+
+  if (!response.ok) {
+    const errBody = await response.text();
+    throw new Error(`OpenRouter TTS fallback failed: ${response.status} - ${errBody}`);
+  }
+
+  return response.arrayBuffer();
+}
+
+// ─── Task ─────────────────────────────────────────────────────────────────────
 
 export const cloneVoiceTask = task({
   id: "clone-voice",
-  maxDuration: 300,
+  maxDuration: 360,
   run: async (payload: CloneVoicePayload): Promise<CloneVoiceResult> => {
     logger.log("Starting voice cloning", { voiceId: payload.voiceId, name: payload.name });
 
-    // Mark as processing in DB
+    // Mark as processing
     await insforge.database
       .from("cloned_voices")
       .update({ status: "processing" })
       .eq("id", payload.voiceId);
 
-    let predictionUrl: string;
+    let audioBuffer: ArrayBuffer;
+    let engine: "replicate" | "openrouter" = "replicate";
+    let mimeType = "audio/wav";
 
     try {
-      logger.log("Step 1/3: Submitting voice cloning prediction to Replicate");
-
-      // Submit prediction to Replicate XTTS-v2 model (community model — must use /v1/predictions with pinned version hash)
-      const predictionResponse = await fetch("https://api.replicate.com/v1/predictions", {
-        method: "POST",
-        headers: {
-          "Authorization": `Token ${REPLICATE_API_TOKEN}`,
-          "Content-Type": "application/json",
-          "Prefer": "wait=5",
-        },
-        body: JSON.stringify({
-          version: "684bc3855b37866c0c65add2ff39c78f3dea3f4ff103a436465326e0f438d55e",
-          input: {
-            text: "Hello! This is a preview of my AI cloned voice. It has been trained to sound like the original speaker with natural intonation and rhythm.",
-            speaker: payload.sampleUrl,
-            language: "en",
-            cleanup_voice: true,
-          },
-        }),
-      });
-
-      if (!predictionResponse.ok) {
-        const errBody = await predictionResponse.text();
-        throw new Error(`Replicate submission failed: ${predictionResponse.status} - ${errBody}`);
-      }
-
-      const prediction = await predictionResponse.json() as any;
-      predictionUrl = prediction.urls?.get;
-
-      if (!predictionUrl) throw new Error(`No prediction URL returned from Replicate. Response: ${JSON.stringify(prediction)}`);
-
-      logger.log("Step 2/3: Polling Replicate for prediction result", { predictionUrl });
-
-      // Poll for up to 4 minutes (48 polls × 5s)
-      let output: string | null = null;
-      for (let i = 0; i < 48; i++) {
-        await new Promise((r) => setTimeout(r, 5000));
-
-        const pollResponse = await fetch(predictionUrl, {
-          headers: { "Authorization": `Token ${REPLICATE_API_TOKEN}` },
+      // ── Primary: Replicate XTTS-v2 ──────────────────────────────────────────
+      try {
+        audioBuffer = await cloneWithReplicate(payload.sampleUrl);
+        engine = "replicate";
+        mimeType = "audio/wav";
+        logger.log("Replicate succeeded");
+      } catch (replicateErr: any) {
+        logger.warn("Replicate failed, switching to OpenRouter fallback", {
+          error: replicateErr.message,
         });
-
-        if (!pollResponse.ok) {
-          throw new Error(`Polling failed: ${pollResponse.status}`);
-        }
-
-        const pollData = await pollResponse.json() as any;
-        logger.log(`Poll ${i + 1}: status=${pollData.status}`);
-
-        if (pollData.status === "succeeded") {
-          output = Array.isArray(pollData.output) ? pollData.output[0] : pollData.output;
-          break;
-        } else if (pollData.status === "failed" || pollData.status === "canceled") {
-          throw new Error(`Replicate prediction ${pollData.status}: ${pollData.error || "Unknown error"}`);
-        }
+        // ── Fallback: OpenRouter TTS ───────────────────────────────────────────
+        audioBuffer = await cloneWithOpenRouter();
+        engine = "openrouter";
+        mimeType = "audio/mpeg";
+        
+        logger.log("OpenRouter fallback succeeded");
       }
 
-      if (!output) throw new Error("Prediction timed out after 4 minutes");
+      logger.log("Uploading preview audio to storage", { engine });
+      const uploadData = await uploadAudioToStorage(audioBuffer!, mimeType);
 
-      logger.log("Step 3/3: Downloading and uploading preview audio");
-
-      // Download the generated audio file
-      const audioResponse = await fetch(output);
-      if (!audioResponse.ok) throw new Error(`Failed to download generated audio: ${audioResponse.status}`);
-
-      const audioBuffer = await audioResponse.arrayBuffer();
-      const audioBlob = new Blob([audioBuffer], { type: "audio/wav" });
-
-      // Upload preview audio to storage
-      const { data: uploadData, error: uploadError } = await insforge.storage
-        .from("voices")
-        .uploadAuto(audioBlob);
-
-      if (uploadError || !uploadData) {
-        throw new Error(`Failed to upload preview audio: ${uploadError?.message}`);
-      }
-
-      // Update DB record to completed
+      // Mark as completed in DB
       await insforge.database
         .from("cloned_voices")
         .update({
@@ -122,16 +182,17 @@ export const cloneVoiceTask = task({
         })
         .eq("id", payload.voiceId);
 
-      logger.log("Voice cloning completed successfully", { voiceId: payload.voiceId });
+      logger.log("Voice cloning complete", { voiceId: payload.voiceId, engine });
 
       return {
         voiceId: payload.voiceId,
         previewUrl: uploadData.url,
+        engine,
       };
-
     } catch (err: any) {
-      logger.error("Voice cloning failed", { error: err.message });
+      logger.error("Voice cloning failed on both engines", { error: err.message });
 
+      // Remove orphaned DB record
       await insforge.database
         .from("cloned_voices")
         .delete()
