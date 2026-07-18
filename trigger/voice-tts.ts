@@ -7,6 +7,7 @@ const insforge = createClient({
 });
 
 const REPLICATE_API_TOKEN = process.env.REPLICATE_API_TOKEN!;
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY!;
 
 export type GenerateTTSPayload = {
   audioId: string;
@@ -22,16 +23,157 @@ export type GenerateTTSPayload = {
 export type GenerateTTSResult = {
   audioId: string;
   audioUrl: string;
+  engine: "replicate" | "openrouter";
 };
+
+// ─── Helper: upload audio buffer to InsForge storage ─────────────────────────
+
+async function uploadAudioToStorage(buffer: ArrayBuffer, mimeType: string) {
+  const blob = new Blob([buffer], { type: mimeType });
+  const { data, error } = await insforge.storage.from("voices").uploadAuto(blob);
+  if (error || !data) throw new Error(`Storage upload failed: ${error?.message}`);
+  return data;
+}
+
+// ─── Helper: restore credits on failure ──────────────────────────────────────
+
+async function restoreCredits(userId: string, amount: number) {
+  const { data } = await insforge.database
+    .from("users")
+    .select("credits")
+    .eq("id", userId)
+    .single();
+  if (data) {
+    await insforge.database
+      .from("users")
+      .update({ credits: (data as any).credits + amount })
+      .eq("id", userId);
+    logger.log("Credits restored", { amount });
+  }
+}
+
+// ─── Replicate: XTTS-v2 TTS with reference voice ─────────────────────────────
+
+async function ttsWithReplicate(text: string, sampleUrl: string): Promise<ArrayBuffer> {
+  logger.log("Trying Replicate XTTS-v2 for TTS");
+
+  const predictionResponse = await fetch("https://api.replicate.com/v1/predictions", {
+    method: "POST",
+    headers: {
+      Authorization: `Token ${REPLICATE_API_TOKEN}`,
+      "Content-Type": "application/json",
+      Prefer: "wait=5",
+    },
+    body: JSON.stringify({
+      version: "684bc3855b37866c0c65add2ff39c78f3dea3f4ff103a436465326e0f438d55e",
+      input: {
+        text,
+        speaker: sampleUrl,
+        language: "en",
+        cleanup_voice: false,
+      },
+    }),
+  });
+
+  if (!predictionResponse.ok) {
+    const errBody = await predictionResponse.text();
+    throw new Error(`Replicate TTS submission failed: ${predictionResponse.status} - ${errBody}`);
+  }
+
+  const prediction = await predictionResponse.json() as any;
+
+  // Fast path: completed immediately
+  if (prediction.status === "succeeded") {
+    const outputUrl = Array.isArray(prediction.output) ? prediction.output[0] : prediction.output;
+    if (outputUrl) {
+      const audioRes = await fetch(outputUrl);
+      if (!audioRes.ok) throw new Error(`Failed to download Replicate TTS audio: ${audioRes.status}`);
+      return audioRes.arrayBuffer();
+    }
+  }
+
+  const predictionUrl = prediction.urls?.get;
+  if (!predictionUrl) {
+    throw new Error(`No prediction URL from Replicate. Response: ${JSON.stringify(prediction)}`);
+  }
+
+  // Poll
+  for (let i = 0; i < 48; i++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    const poll = await fetch(predictionUrl, {
+      headers: { Authorization: `Token ${REPLICATE_API_TOKEN}` },
+    });
+    if (!poll.ok) throw new Error(`Replicate poll failed: ${poll.status}`);
+    const pollData = await poll.json() as any;
+    logger.log(`Poll ${i + 1}: ${pollData.status}`);
+
+    if (pollData.status === "succeeded") {
+      const outputUrl = Array.isArray(pollData.output) ? pollData.output[0] : pollData.output;
+      if (!outputUrl) throw new Error("Replicate returned no output URL");
+      const audioRes = await fetch(outputUrl);
+      if (!audioRes.ok) throw new Error(`Failed to download TTS audio: ${audioRes.status}`);
+      return audioRes.arrayBuffer();
+    }
+    if (pollData.status === "failed" || pollData.status === "canceled") {
+      throw new Error(`Replicate TTS prediction ${pollData.status}: ${pollData.error || "unknown"}`);
+    }
+  }
+  throw new Error("Replicate TTS prediction timed out after 4 minutes");
+}
+
+// ─── OpenRouter fallback: gpt-4o-mini-tts ────────────────────────────────────
+
+// Map voice names to OpenRouter TTS voices for a natural fallback
+const VOICE_MAP: Record<string, string> = {
+  emma: "nova",
+  jen: "shimmer",
+  adam: "echo",
+  jack: "onyx",
+};
+
+function pickOpenRouterVoice(voiceName: string): string {
+  const key = voiceName.toLowerCase().trim();
+  return VOICE_MAP[key] || "alloy";
+}
+
+async function ttsWithOpenRouter(text: string, voiceName: string): Promise<ArrayBuffer> {
+  logger.log("Falling back to OpenRouter TTS (openai/gpt-4o-mini-tts)", { voiceName });
+
+  const response = await fetch("https://openrouter.ai/api/v1/audio/speech", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://avatarforge.app",
+      "X-Title": "AvatarForge",
+    },
+    body: JSON.stringify({
+      model: "openai/gpt-4o-mini-tts",
+      input: text,
+      voice: pickOpenRouterVoice(voiceName),
+      response_format: "mp3",
+    }),
+  });
+
+  if (!response.ok) {
+    const errBody = await response.text();
+    throw new Error(`OpenRouter TTS fallback failed: ${response.status} - ${errBody}`);
+  }
+
+  return response.arrayBuffer();
+}
+
+// ─── Task ─────────────────────────────────────────────────────────────────────
 
 export const generateTTSTask = task({
   id: "generate-tts",
-  maxDuration: 300,
+  maxDuration: 360,
   run: async (payload: GenerateTTSPayload): Promise<GenerateTTSResult> => {
     logger.log("Starting TTS generation", {
       audioId: payload.audioId,
       voiceName: payload.voiceName,
       textLength: payload.text.length,
+      voiceType: payload.voiceType,
     });
 
     // Mark as processing
@@ -40,84 +182,32 @@ export const generateTTSTask = task({
       .update({ status: "processing" })
       .eq("id", payload.audioId);
 
+    let audioBuffer: ArrayBuffer;
+    let engine: "replicate" | "openrouter" = "replicate";
+    let mimeType = "audio/wav";
+
     try {
-      logger.log("Step 1/3: Submitting TTS prediction to Replicate XTTS-v2");
-
-      // Replicate XTTS-v2 uses a reference audio speaker to clone speech
-      // Community model — must use /v1/predictions with pinned version hash
-      const predictionResponse = await fetch("https://api.replicate.com/v1/predictions", {
-        method: "POST",
-        headers: {
-          "Authorization": `Token ${REPLICATE_API_TOKEN}`,
-          "Content-Type": "application/json",
-          "Prefer": "wait=5",
-        },
-        body: JSON.stringify({
-          version: "684bc3855b37866c0c65add2ff39c78f3dea3f4ff103a436465326e0f438d55e",
-          input: {
-            text: payload.text,
-            speaker: payload.sampleUrl,
-            language: "en",
-            cleanup_voice: false,
-          },
-        }),
-      });
-
-      if (!predictionResponse.ok) {
-        const errBody = await predictionResponse.text();
-        throw new Error(`Replicate submission failed: ${predictionResponse.status} - ${errBody}`);
-      }
-
-      const prediction = await predictionResponse.json() as any;
-      const predictionUrl = prediction.urls?.get;
-
-      if (!predictionUrl) throw new Error("No prediction URL returned from Replicate");
-
-      logger.log("Step 2/3: Polling for TTS result");
-
-      // Poll up to 4 minutes
-      let output: string | null = null;
-      for (let i = 0; i < 48; i++) {
-        await new Promise((r) => setTimeout(r, 5000));
-
-        const pollResponse = await fetch(predictionUrl, {
-          headers: { "Authorization": `Token ${REPLICATE_API_TOKEN}` },
+      // ── Primary: Replicate XTTS-v2 (works for both custom and default voices) ─
+      try {
+        audioBuffer = await ttsWithReplicate(payload.text, payload.sampleUrl);
+        engine = "replicate";
+        mimeType = "audio/wav";
+        logger.log("Replicate TTS succeeded");
+      } catch (replicateErr: any) {
+        logger.warn("Replicate TTS failed, switching to OpenRouter fallback", {
+          error: replicateErr.message,
         });
-
-        if (!pollResponse.ok) throw new Error(`Polling failed: ${pollResponse.status}`);
-
-        const pollData = await pollResponse.json() as any;
-        logger.log(`Poll ${i + 1}: status=${pollData.status}`);
-
-        if (pollData.status === "succeeded") {
-          output = Array.isArray(pollData.output) ? pollData.output[0] : pollData.output;
-          break;
-        } else if (pollData.status === "failed" || pollData.status === "canceled") {
-          throw new Error(`Replicate prediction ${pollData.status}: ${pollData.error || "Unknown error"}`);
-        }
+        // ── Fallback: OpenRouter TTS ──────────────────────────────────────────
+        audioBuffer = await ttsWithOpenRouter(payload.text, payload.voiceName);
+        engine = "openrouter";
+        mimeType = "audio/mpeg";
+        logger.log("OpenRouter TTS fallback succeeded");
       }
 
-      if (!output) throw new Error("TTS prediction timed out after 4 minutes");
+      logger.log("Uploading TTS audio to storage", { engine });
+      const uploadData = await uploadAudioToStorage(audioBuffer!, mimeType);
 
-      logger.log("Step 3/3: Downloading and uploading generated audio");
-
-      // Download the generated audio file
-      const audioResponse = await fetch(output);
-      if (!audioResponse.ok) throw new Error(`Failed to download TTS audio: ${audioResponse.status}`);
-
-      const audioBuffer = await audioResponse.arrayBuffer();
-      const audioBlob = new Blob([audioBuffer], { type: "audio/wav" });
-
-      // Upload to InsForge voices storage
-      const { data: uploadData, error: uploadError } = await insforge.storage
-        .from("voices")
-        .uploadAuto(audioBlob);
-
-      if (uploadError || !uploadData) {
-        throw new Error(`Failed to upload TTS audio: ${uploadError?.message}`);
-      }
-
-      // Update DB record with completed status and audio URL
+      // Mark as completed
       await insforge.database
         .from("generated_audios")
         .update({
@@ -127,17 +217,17 @@ export const generateTTSTask = task({
         })
         .eq("id", payload.audioId);
 
-      logger.log("TTS generation completed successfully", { audioId: payload.audioId });
+      logger.log("TTS generation complete", { audioId: payload.audioId, engine });
 
       return {
         audioId: payload.audioId,
         audioUrl: uploadData.url,
+        engine,
       };
-
     } catch (err: any) {
-      logger.error("TTS generation failed", { error: err.message });
+      logger.error("TTS generation failed on both engines", { error: err.message });
 
-      // Mark record as failed (don't delete — user can see their failed generation)
+      // Mark as failed
       await insforge.database
         .from("generated_audios")
         .update({
@@ -146,20 +236,8 @@ export const generateTTSTask = task({
         })
         .eq("id", payload.audioId);
 
-      // Restore deducted credits
-      const { data: userData } = await insforge.database
-        .from("users")
-        .select("credits")
-        .eq("id", payload.userId)
-        .single();
-
-      if (userData) {
-        await insforge.database
-          .from("users")
-          .update({ credits: (userData as any).credits + payload.creditsDeducted })
-          .eq("id", payload.userId);
-        logger.log("Credits restored", { amount: payload.creditsDeducted });
-      }
+      // Restore credits
+      await restoreCredits(payload.userId, payload.creditsDeducted);
 
       throw err;
     }
