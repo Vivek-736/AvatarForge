@@ -57,8 +57,8 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-8 w-full max-w-7xl mx-auto">
-      <div>
+    <div className="space-y-4 w-full max-w-7xl mx-auto">
+      <div className="px-1">
         <h2 className="text-3xl font-bold tracking-tight">Welcome back!</h2>
         <p className="text-muted-foreground mt-1">
           Explore the tools to start creating amazing AI-powered content.
