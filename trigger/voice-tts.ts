@@ -121,23 +121,23 @@ async function ttsWithReplicate(text: string, sampleUrl: string): Promise<ArrayB
   throw new Error("Replicate TTS prediction timed out after 4 minutes");
 }
 
-// ─── OpenRouter fallback: gpt-4o-mini-tts ────────────────────────────────────
+// ─── OpenRouter fallback: Deepgram Aura-2 ────────────────────────────────────
 
-// Map voice names to OpenRouter TTS voices for a natural fallback
+// Map voice names to Deepgram Aura-2 voice IDs
 const VOICE_MAP: Record<string, string> = {
-  emma: "nova",
-  jen: "shimmer",
-  adam: "echo",
-  jack: "onyx",
+  emma: "aura-2-luna-en",
+  jen:  "aura-2-athena-en",
+  adam: "aura-2-orion-en",
+  jack: "aura-2-orpheus-en",
 };
 
 function pickOpenRouterVoice(voiceName: string): string {
   const key = voiceName.toLowerCase().trim();
-  return VOICE_MAP[key] || "alloy";
+  return VOICE_MAP[key] || "aura-2-luna-en";
 }
 
 async function ttsWithOpenRouter(text: string, voiceName: string): Promise<ArrayBuffer> {
-  logger.log("Falling back to OpenRouter TTS (openai/gpt-4o-mini-tts)", { voiceName });
+  logger.log("Falling back to OpenRouter TTS (deepgram/aura-2)", { voiceName });
 
   const response = await fetch("https://openrouter.ai/api/v1/audio/speech", {
     method: "POST",
@@ -148,7 +148,7 @@ async function ttsWithOpenRouter(text: string, voiceName: string): Promise<Array
       "X-Title": "AvatarForge",
     },
     body: JSON.stringify({
-      model: "openai/gpt-4o-mini-tts",
+      model: "deepgram/aura-2",
       input: text,
       voice: pickOpenRouterVoice(voiceName),
       response_format: "mp3",

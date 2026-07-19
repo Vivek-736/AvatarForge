@@ -103,10 +103,10 @@ async function cloneWithReplicate(sampleUrl: string): Promise<ArrayBuffer> {
   throw new Error("Replicate prediction timed out after 4 minutes");
 }
 
-// ─── OpenRouter fallback: gpt-4o-mini-tts for preview audio ──────────────────
+// ─── OpenRouter fallback: Deepgram Aura-2 for preview audio ──────────────────
 
 async function cloneWithOpenRouter(): Promise<ArrayBuffer> {
-  logger.log("Falling back to OpenRouter TTS (openai/gpt-4o-mini-tts) for preview audio");
+  logger.log("Falling back to OpenRouter TTS (deepgram/aura-2) for preview audio");
 
   const response = await fetch("https://openrouter.ai/api/v1/audio/speech", {
     method: "POST",
@@ -117,9 +117,9 @@ async function cloneWithOpenRouter(): Promise<ArrayBuffer> {
       "X-Title": "AvatarForge",
     },
     body: JSON.stringify({
-      model: "openai/gpt-4o-mini-tts",
+      model: "deepgram/aura-2",
       input: PREVIEW_TEXT,
-      voice: "alloy",
+      voice: "aura-2-luna-en",
       response_format: "mp3",
     }),
   });
