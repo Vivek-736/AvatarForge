@@ -3,7 +3,6 @@
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
   LayoutDashboard,
-  Bot,
   UserSquare2,
   CircleUser,
   Mic2,
@@ -38,7 +37,6 @@ import {
 
 const navItems = [
   { title: "Home", url: "/dashboard", icon: LayoutDashboard },
-  { title: "AI Video Agent", url: "/dashboard/video-agent", icon: Bot },
   { title: "AI Video Avatar", url: "/dashboard/video-avatar", icon: UserSquare2 },
   { title: "Avatar", url: "/dashboard/avatars", icon: CircleUser },
   { title: "AI Voice Cloning", url: "/dashboard/voice-cloning", icon: Mic2 },
