@@ -40,7 +40,6 @@ const navItems = [
   { title: "AI Video Avatar", url: "/dashboard/video-avatar", icon: UserSquare2 },
   { title: "Avatar", url: "/dashboard/avatars", icon: CircleUser },
   { title: "AI Voice Cloning", url: "/dashboard/voice-cloning", icon: Mic2 },
-  { title: "My Library", url: "/dashboard/library", icon: Library },
 ];
 
 function AppSidebar({ user, pathname, handleSignOut }: any) {
@@ -222,6 +221,7 @@ export default function DashboardLayout({
               <ThemeToggle />
             </div>
           </header>
+          
           <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
             {children}
           </main>
